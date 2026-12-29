@@ -1,0 +1,42 @@
+name: Check N2UGS Upstream Updates
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all required branches
+        run: |
+          git remote add upstream https://github.com/einsteine77/n2ugs-cps.git
+          git fetch origin main firmware-source
+          git fetch upstream main firmware-source
+
+      - name: Check website and CPS updates
+        run: |
+          echo "===== WEBSITE / CPS UPDATES ====="
+          git log --oneline origin/main..upstream/main
+
+      - name: Check firmware updates
+        run: |
+          echo "===== FIRMWARE UPDATES ====="
+          git log --oneline origin/firmware-source..upstream/firmware-source
+
+      - name: Confirm safety
+        run: |
+          echo "Update check completed."
+          echo "No files were modified."
+          echo "No branches were merged."
+          echo "Your custom changes remain untouched."
