@@ -667,7 +667,7 @@ static const wx_pal_t wx_bright = { RGB565(242, 242, 247), RGB565(255, 255, 255)
 #define WX_PINK		RGB565(255, 55, 95)
 #define WX_CYAN		RGB565(46, 183, 255)
 #define WX_WHITE	RGB565(255, 255, 255)
-#define WX_MDC_HOLD_MS	3000u	// the MDC-1200 card after the transmission ends
+#define WX_MDC_HOLD_MS	10000u	// the MDC-1200 card after the transmission ends
 
 static int wx_isqrt(int n)
 {
