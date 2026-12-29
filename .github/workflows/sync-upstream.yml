@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-
+  contents: write
+  pull-requests: write
 jobs:
   check-upstream:
     runs-on: ubuntu-latest
@@ -32,11 +32,51 @@ jobs:
       - name: Check firmware updates
         run: |
           echo "===== FIRMWARE UPDATES ====="
+          
           git log --oneline origin/firmware-source..upstream/firmware-source
-
-      - name: Confirm safety
+          
+      - name: Prepare firmware update proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Update check completed."
-          echo "No files were modified."
-          echo "No branches were merged."
-          echo "Your custom changes remain untouched."
+          set -e
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Check for upstream firmware updates
+          if [ -z "$(git rev-list origin/firmware-source..upstream/firmware-source)" ]; then
+            echo "Firmware is already current with N2UGS."
+            exit 0
+          fi
+
+          echo "New N2UGS firmware updates detected."
+
+          # Create a separate review branch
+          git switch -C upstream-review-firmware origin/firmware-source
+
+          # Attempt merge without changing your firmware branch
+          if ! git merge --no-commit --no-ff upstream/firmware-source; then
+            echo "::warning::Merge conflict detected."
+            echo "Your firmware remains unchanged."
+            git merge --abort
+            exit 0
+          fi
+
+          # Commit proposed changes
+          git commit -m "Proposed N2UGS firmware updates"
+
+          # Push the review branch
+          git push --force-with-lease origin upstream-review-firmware
+
+          # Create pull request if one does not already exist
+          if ! gh pr list --base firmware-source --head upstream-review-firmware --state open --json number --jq '.[0].number' | grep -q '[0-9]'; then
+            gh pr create \
+              --base firmware-source \
+              --head upstream-review-firmware \
+              --title "Review N2UGS firmware updates" \
+              --body "New upstream N2UGS firmware changes are ready for review. Your existing modifications have been preserved. Review and test before merging."
+          else
+            echo "An update pull request already exists."
+          fi
+    
